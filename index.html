@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -198,7 +197,7 @@ function ownOrdersV(){
   <label>بحث برقم الطلب أو الهاتف<input id="oq" value="${esc(S.q)}"></label><div id="olist">${orderList()}</div>`;
 }
 function ownProductsV(){
-  return `<div class="box"><h3 style="margin-bottom:10px">إضافة منتج</h3><label>اسم المنتج<input id="pn"></label><label>السعر (دينار)<input id="pp" inputmode="numeric"></label>
+  return `<div class="box"><h3 style="margin-bottom:10px">إضافة منتج</h3><label>اسم المنتج<input id="pn" value="${esc(S.pn||'')}"></label><label>السعر (دينار)<input id="pp" inputmode="numeric" value="${esc(S.pp||'')}"></label>
   <label>الصورة<input id="pf" type="file" accept="image/*"></label><img id="prev" class="t" alt="" style="display:${S.img?'block':'none'};width:90px;border-radius:12px;margin-bottom:10px" src="${S.img}">
   <button class="btn" data-act="addprod">إضافة للمتجر</button><div class="err" id="perr"></div></div>`+
   products().map(p=>`<div class="box row"><img class="t" src="${okImg(p.img)}" alt=""><div style="flex:1"><b>${esc(p.name)}</b><input id="pr-${esc(p.id)}" inputmode="numeric" value="${p.price}"></div>
@@ -270,7 +269,7 @@ const ACT={
     const n=$('#pn').value.trim(),p=Number(norm($('#pp').value)),e=$('#perr');
     if(!n||!(p>0)){e.textContent='اكتب اسم المنتج وسعراً صحيحاً.';return}
     if(!S.img){e.textContent='اختاري صورة للمنتج.';return}
-    save('products',{id:'p'+Date.now(),name:n,price:p,img:S.img});S.img='';toast('تمت إضافة المنتج');
+    save('products',{id:'p'+Date.now(),name:n,price:p,img:S.img});S.img='';S.pn='';S.pp='';paint();toast('تمت إضافة المنتج');
   },
   saveprice(b){
     const v=Number(norm($('#pr-'+b.dataset.id).value));if(!(v>0)){toast('اكتب سعراً صحيحاً');return}
@@ -287,7 +286,7 @@ document.addEventListener('change',async e=>{
   if(t.dataset.act==='status'){const o=D.orders.find(x=>x.id===t.dataset.id);if(o)save('orders',{...o,status:t.value})}
   if(t.id==='pf'&&t.files[0]){try{S.img=await readImage(t.files[0]);const p=$('#prev');p.src=S.img;p.style.display='block'}catch(x){toast('تعذر قراءة الصورة')}}
 });
-document.addEventListener('input',e=>{if(e.target.id==='oq'){S.q=e.target.value;$('#olist').innerHTML=orderList()}});
+document.addEventListener('input',e=>{if(e.target.id==='pn')S.pn=e.target.value;if(e.target.id==='pp')S.pp=e.target.value;if(e.target.id==='oq'){S.q=e.target.value;$('#olist').innerHTML=orderList()}});
 document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;if(e.target.id==='mi')send();if(e.target.id==='lp'||e.target.id==='la')ACT.login()});
 window.addEventListener('storage',()=>{if(!dbns){COLS.forEach(c=>D[c]=LS('rt_'+c)||[]);paint()}});
 
@@ -296,7 +295,7 @@ render();
 (async()=>{
   try{
     const ok=await fetch(DBURL+'/products.json').then(r=>r.ok).catch(()=>false);const c=ok?rtdb:null;
-    if(c){dbns=c;COLS.forEach(k=>{D[k]=[];c.collection(k).onSnapshot(s=>{D[k]=s.docs.map(d=>d.data());paint()},()=>{})})}
+    if(c){dbns=c;COLS.forEach(k=>{D[k]=[];c.collection(k).onSnapshot(s=>{const n=s.docs.map(d=>d.data()),j=JSON.stringify(n);if(j===S['j'+k])return;S['j'+k]=j;D[k]=n;paint()},()=>{})})}
   }catch(e){}
   paint();
 })();
